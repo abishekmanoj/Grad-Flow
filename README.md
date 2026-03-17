@@ -1,43 +1,28 @@
 # GradFlow
 
-GradFlow is a **minimal deep learning framework built from scratch in Python** designed to show how neural networks and automatic differentiation work internally.
+GradFlow is a **minimal deep learning framework built from scratch in Python** designed to demonstrate how **automatic differentiation and neural networks work internally**.
 
-The goal of this project is educational: instead of relying on large frameworks like PyTorch or TensorFlow, GradFlow builds the core ideas from the ground up so you can see exactly what is happening behind the scenes.
+The goal of this project is educational clarity. Instead of hiding the mechanics behind large libraries, GradFlow shows exactly how gradients flow through a computation graph and how neural networks are trained using backpropagation.
 
-At its core, GradFlow implements a **scalar automatic differentiation engine** and a small neural network library that can train simple models using **backpropagation**.
+Every number in a computation becomes a **node in a computation graph**, and gradients are computed using **reverse-mode automatic differentiation**.
 
-Every number in a computation becomes a **node in a computation graph**, and gradients are calculated using **reverse-mode automatic differentiation**.
+GradFlow is heavily inspired by **Andrej Karpathy's micrograd**, but organized as a small modular mini-library.
 
-The project focuses on **clarity and understanding**, not performance.
-
----
-
-# Why GradFlow?
-
-Modern deep learning frameworks hide a lot of complexity. That’s great for productivity, but it can make it difficult to understand how things actually work.
-
-GradFlow was built to answer questions like:
-
-- How does backpropagation actually compute gradients?
-- What does a computation graph look like?
-- How do neural networks propagate gradients through layers?
-- What does PyTorch’s autograd system do internally?
-
-GradFlow keeps the implementation **small, readable, and transparent** so these ideas become easy to follow.
 
 ---
 
-# Features
+# What This Project Demonstrates
 
-GradFlow includes a few core components:
+GradFlow helps illustrate the core ideas behind modern deep learning frameworks:
 
-- A **scalar automatic differentiation engine**
-- A **minimal neural network library**
-- **MLP support** with configurable architectures
-- **Graph visualization** of computation graphs
-- A **training notebook** demonstrating how to train a small model
+- How **computation graphs** are built
+- How **automatic differentiation** works
+- How **backpropagation** propagates gradients
+- How **neural networks** are constructed from simple building blocks
+- How models are trained using **gradient descent**
 
-The codebase is intentionally simple so each part can be understood independently.
+The implementation intentionally avoids unnecessary abstractions so the code stays easy to read and understand.
+
 
 ---
 
@@ -46,62 +31,53 @@ The codebase is intentionally simple so each part can be understood independentl
 ```
 gradflow/
 │
-├── engine.py
-├── neural_net.py
-├── graph.py
+├── engine.py        # Autograd engine
+├── neural_net.py    # Neural network modules
+├── graph.py         # Computation graph visualization
 └── __init__.py
 │
-├── train.ipynb
-└── README.md
+train.ipynb          # Training example notebook
+README.md
 ```
 
-### File overview
+Each module focuses on a single core concept.
 
-**engine.py**
-
-Implements the automatic differentiation engine and the `Value` class.
-
-**neural_net.py**
-
-Contains neural network building blocks such as neurons, layers, and multi-layer perceptrons.
-
-**graph.py**
-
-Provides tools for visualizing computation graphs using Graphviz.
-
-**train.ipynb**
-
-A Jupyter notebook demonstrating how to train a neural network using GradFlow.
 
 ---
 
-# Autograd Engine
+# 1. Autograd Engine
 
-The core of GradFlow is implemented in `engine.py`.
+Implemented in **`engine.py`**.
 
-The main component is the **Value** class.
+The heart of GradFlow is the `Value` class.  
+Each `Value` object represents a **scalar node in a computation graph**.
 
-A `Value` represents a **single scalar value in a computation graph**.
+Every value stores:
 
-Each instance stores:
-
-- the numeric value (`data`)
-- the gradient (`grad`)
-- the operation that produced it
+- the numeric data
+- the gradient
+- the operation that created it
 - references to parent nodes
-- a backward function used during gradient propagation
+- a backward function for gradient propagation
 
-This design allows every operation to build a **computation graph dynamically**.
+Example internal structure:
 
-### Supported Operations
+```
+Value
+ ├── data
+ ├── grad
+ ├── _prev (parent nodes)
+ ├── _op (operation)
+ └── _backward()
+```
 
-GradFlow supports common scalar operations such as:
+Supported operations include:
 
 - addition
 - subtraction
 - multiplication
 - division
-- exponentiation
+- power
 - negation
 - tanh
 - ReLU
@@ -109,116 +85,70 @@ GradFlow supports common scalar operations such as:
 - exponential
 - logarithm
 
-Each operation automatically constructs the graph and defines how gradients should propagate.
+Gradients are computed using:
 
----
-
-# Backpropagation
-
-Gradients are computed using **reverse-mode automatic differentiation**.
-
-When `backward()` is called on a value:
-
-1. The computation graph is **topologically sorted**
-2. Gradients are initialized
-3. Nodes are processed in reverse order
-4. Each node propagates gradients to its parents
-
-This is essentially the same principle used in frameworks like **PyTorch**.
-
-Example:
-
-```python
-from gradflow.engine import Value
-
-a = Value(2.0)
-b = Value(3.0)
-
-c = a * b
-d = c + a
-
-d.backward()
-
-print(a.grad)
-print(b.grad)
+```
+Value.backward()
 ```
 
----
+This method performs **topological sorting of the computation graph** and propagates gradients backwards.
 
-# Neural Network Module
-
-The neural network components are implemented in `neural_net.py`.
-
-GradFlow provides three core building blocks:
-
-- **Neuron**
-- **Layer**
-- **MLP (Multi-Layer Perceptron)**
-
-These components mirror the structure used in real deep learning frameworks.
 
 ---
 
-## Neuron
+# 2. Neural Network Module
+
+Implemented in **`neural_net.py`**.
+
+This module provides simple neural network building blocks.
+
+### Neuron
 
 A neuron contains:
 
-- a set of weights
+- weights
 - a bias
-- an activation function
 
 It computes:
 
 ```
-output = activation(w1*x1 + w2*x2 + ... + b)
+output = activation(w · x + b)
 ```
 
----
-
-## Layer
+### Layer
 
 A layer is simply a **collection of neurons**.
 
-The input is passed through each neuron and their outputs are returned.
+Inputs are passed through each neuron independently.
+
+### MLP (Multi-Layer Perceptron)
+
+The MLP stacks multiple layers together.
+
+Example architecture:
+
+```
+MLP(3, [4, 4, 1])
+```
+
+This represents:
+
+```
+3 inputs → 4 neurons → 4 neurons → 1 output
+```
+
+This structure allows flexible network architectures.
+
 
 ---
 
-## MLP (Multi-Layer Perceptron)
+# 3. Graph Visualization
 
-An MLP stacks multiple layers together.
+Implemented in **`graph.py`**.
 
-You can define arbitrary architectures such as:
+GradFlow can visualize computation graphs using **Graphviz**.
 
-```
-[3, 4, 4, 1]
-```
-
-which means:
-
-- 3 input features
-- two hidden layers with 4 neurons
-- 1 output neuron
-
-Example:
-
-```python
-from gradflow.neural_net import MLP
-
-model = MLP(3, [4, 4, 1])
-
-x = [1.0, 2.0, 3.0]
-y = model(x)
-
-print(y)
-```
-
----
-
-# Graph Visualization
-
-GradFlow also includes tools to **visualize computation graphs**.
-
-Implemented in `graph.py`, this uses **Graphviz** to display:
+The visualization shows:
 
 - nodes
 - operations
@@ -226,80 +156,56 @@ Implemented in `graph.py`, this uses **Graphviz** to display:
 - values
 - gradients
 
-This makes it much easier to understand how gradients propagate during backpropagation.
+This is extremely useful for understanding how gradients propagate through the network.
 
 Example:
 
-```python
-from gradflow.graph import draw_dot
-
-draw_dot(loss)
+```
+value → operation → value → operation → value
 ```
 
-The visualization shows the entire computational structure of the network.
+Graph visualization makes the gradient flow visible.
+
 
 ---
 
-# Training Example
+# 4. Training Example
 
-The repository includes a **Jupyter Notebook** demonstrating how to train a neural network.
-
-File:
+The repository includes a Jupyter notebook:
 
 ```
 train.ipynb
 ```
 
-The notebook walks through the full training process:
+This notebook demonstrates a full training loop using GradFlow.
 
-1. Define a small dataset
-2. Create an MLP
-3. Generate predictions
-4. Compute squared error loss
-5. Perform backpropagation
-6. Update parameters using gradient descent
-7. Track and plot training loss
+The example:
 
-Even though GradFlow is minimal, it can still successfully train a small neural network.
+- defines a small dataset
+- builds an MLP
+- computes predictions
+- calculates squared error loss
+- runs backpropagation
+- updates parameters using gradient descent
+- plots the training loss
+
+Even with this tiny framework, the network successfully learns the dataset.
+
 
 ---
 
-# Example Training Loop
+# Installation
 
-A simplified training loop looks like this:
+Clone the repository:
 
-```python
-for k in range(100):
-
-    # forward pass
-    ypred = [model(x) for x in xs]
-
-    # compute loss
-    loss = sum((yout - ygt)**2 for ygt, yout in zip(ys, ypred))
-
-    # zero gradients
-    for p in model.parameters():
-        p.grad = 0
-
-    # backward pass
-    loss.backward()
-
-    # update parameters
-    for p in model.parameters():
-        p.data += -0.05 * p.grad
-
-    print(k, loss.data)
+```
+git clone https://github.com/yourusername/Grad-Flow.git
+cd GradFlow
 ```
 
-This demonstrates the **entire deep learning training pipeline in only a few lines of code**.
+The framework only requires Python.
 
----
-
-# Requirements
-
-GradFlow has very minimal dependencies.
-
-Python version:
+Recommended version:
 
 ```
 Python 3.8+
@@ -311,46 +217,104 @@ Optional dependency for graph visualization:
 pip install graphviz
 ```
 
+
 ---
 
-# Inspiration
+# Usage Examples
 
-GradFlow is inspired by several educational projects and frameworks:
+## Basic Autograd Example
 
-- Andrej Karpathy's **micrograd**
-- PyTorch's **autograd system**
-- minimal deep learning frameworks used for teaching
+```
+from gradflow.engine import Value
 
-These projects helped demonstrate how powerful deep learning concepts can be implemented with surprisingly little code.
+a = Value(2.0)
+b = Value(-3.0)
+
+c = a * b
+d = c + a
+
+d.backward()
+
+print(d.data)
+print(a.grad)
+print(b.grad)
+```
+
+This builds a computation graph and computes gradients using backpropagation.
+
+
+---
+
+## Building a Neural Network
+
+```
+from gradflow.neural_net import MLP
+
+model = MLP(3, [4, 4, 1])
+
+x = [Value(1.0), Value(2.0), Value(3.0)]
+
+y = model(x)
+
+print(y)
+```
+
+This creates a small neural network and runs a forward pass.
+
+
+---
+
+## Simple Training Loop
+
+```
+for epoch in range(100):
+
+    preds = [model(x) for x in xs]
+
+    loss = sum((pred - y) ** 2 for pred, y in zip(preds, ys))
+
+    for p in model.parameters():
+        p.grad = 0.0
+
+    loss.backward()
+
+    for p in model.parameters():
+        p.data += -0.05 * p.grad
+```
+
+This demonstrates the entire learning process:
+
+- forward pass
+- loss calculation
+- backpropagation
+- parameter update
+
 
 ---
 
 # Goals of the Project
 
-GradFlow was built to help developers understand:
+GradFlow is designed to help understand the **foundations of deep learning frameworks**.
 
-- how **computation graphs** are constructed
-- how **gradients flow through networks**
-- how **backpropagation works internally**
-- how neural networks are built from basic primitives
+It demonstrates:
 
-The project intentionally avoids unnecessary abstractions to keep the implementation **simple and easy to read**.
+- how computation graphs are built
+- how gradients propagate
+- how reverse-mode autodiff works
+- how neural networks are constructed
+- how models are trained using gradient descent
+
 
 ---
 
-# Future Improvements
+# Inspiration
 
-Possible future additions include:
+This project was inspired by:
 
-- vector and tensor support
-- additional activation functions
-- optimizers (Adam, RMSprop)
-- dataset utilities
-- mini-batch training
-- more visualization tools
+- Andrej Karpathy's **micrograd**
+- PyTorch's **autograd system**
 
 ---
 
 # Author
-
-Abishek Manoj.
+Abishek Manoj
